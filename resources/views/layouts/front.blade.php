@@ -170,10 +170,42 @@
         </div>
     </footer>
 
+    @php
+        $whatsappNumber = "584245478154"; // Tu número de WhatsApp
+            $defaultMessage = "¡Hola! Estoy navegando en su tienda y quisiera más información sobre sus productos.";
+
+        $currentProduct = null;
+
+        // 1. Verificamos si estamos en una ruta que pasa el parámetro 'product' o 'slug'
+        $routeProduct = request()->route('product') ?? request()->route('slug');
+
+        if ($routeProduct) {
+            // Si el parámetro de la ruta es una instancia del modelo Product
+            if ($routeProduct instanceof \App\Models\Product) {
+                $currentProduct = $routeProduct;
+            } 
+            // Si es un string (slug o ID), buscamos el producto en la base de datos de forma segura
+            elseif (is_string($routeProduct) || is_numeric($routeProduct)) {
+                $currentProduct = \App\Models\Product::where('slug', $routeProduct)
+                                    ->orWhere('id', $routeProduct)
+                                    ->first();
+            }
+        }
+
+        // 2. Si logramos obtener el producto, personalizamos el mensaje
+        if ($currentProduct) {
+            $defaultMessage = "¡Hola!  Estoy viendo en la web la *" . $currentProduct->name . "* a $" . number_format($currentProduct->price, 2) . " y me interesa comprarla. ¿Me dan los datos de pago?";
+        }
+
+        $floatingWhatsappUrl = "https://wa.me/" . $whatsappNumber . "?text=" . urlencode($defaultMessage);
+    @endphp
+    <div data-product="{{json_encode($product ?? null)}}"></div>
+    <div data-category="{{json_encode($category ?? null)}}"></div>
+
     {{-- FLOTANTES --}}
     <div class="floating-actions">
         {{-- WhatsApp con evento Contact --}}
-        <a href="https://wa.me/584245478154?text=Hola%2C%20quisiera%20m%C3%A1s%20informaci%C3%B3n"
+        <a href="{{ $floatingWhatsappUrl }}"
            target="_blank" rel="noopener noreferrer"
            class="float-btn" aria-label="Contactar por WhatsApp"
            onclick="fbq('track', 'Contact', { channel: 'WhatsApp' });">

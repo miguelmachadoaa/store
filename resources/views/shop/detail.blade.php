@@ -262,7 +262,7 @@
         @if($product->stock > 0)
             @php $phone = "584245478154"; @endphp
             <div class="w-full">
-                <a :href="'https://wa.me/{{ $phone }}?text=' + encodeURIComponent('¡Hola! Me interesa comprar ' + quantity + ' unidad(es) del producto: *{{ $product->name }}* por un total de $' + getTotalPrice().toFixed(2) + '. ¿Tienen disponibilidad?')" 
+                <a :href="'https://wa.me/{{ $phone }}?text=' + encodeURIComponent('¡Hola! Me interesa comprar ' + quantity + ' unidad(es) del producto: *{{ $product->name }}* por un total de $' + getTotalPrice().toFixed(2) + '. y quiero finalizar mi pedido. ¿Me indican los datos para el pago?')" 
                     target="_blank"
                     class="w-full text-white font-bold text-[0.8rem] uppercase tracking-[0.08em] flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 shadow-md no-underline" 
                     style="background-color: #25D366 !important; border-radius: 2rem; padding: 0.7rem 1rem; font-family: 'DM Sans', sans-serif; height: 44px;">
@@ -656,5 +656,15 @@
             })
             .catch(error => console.error('Error:', error));
         }
+
+        // Este evento le avisa a Meta que alguien vio este producto exacto
+        fbq('track', 'ViewContent', {
+            content_name: "{{ $product->name }}",
+            content_category: "{{ $product->category->name ?? 'Pulseras' }}",
+            content_ids: ["{{ $product->id }}"],
+            content_type: 'product',
+            value: "{{ $product->price }}",
+            currency: 'USD'
+        });
     </script>
 </x-front-layout>

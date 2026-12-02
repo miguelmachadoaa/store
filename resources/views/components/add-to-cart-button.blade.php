@@ -137,6 +137,18 @@
             const data = await res.json();
             if (data.success) {
                 this.quantity = 1;
+                
+                if (typeof fbq === 'function') {
+                    fbq('track', 'AddToCart', {
+                        content_name: '{{ addslashes($product->name) }}',
+                        content_category: '{{ addslashes($product->category->name ?? 'Pulseras') }}',
+                        content_ids: ['{{ $product->id }}'],
+                        content_type: 'product',
+                        value: {{ $product->price }},
+                        currency: 'USD'
+                    });
+                }
+
                 ['cart-count','cart-count-fab'].forEach(id => {
                     const el = document.getElementById(id);
                     if (el) {

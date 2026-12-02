@@ -42,5 +42,8 @@ return [
     'cotizave' => [
         'api_key' => env('COTIZAVE_API_KEY'),
     ],
+    'facebook' => [
+        'pixel_id' => env('FACEBOOK_PIXEL_ID', '2341790616622450'), // Pon aquí tu ID correcto o el de tu .env
+    ],
 
 ];

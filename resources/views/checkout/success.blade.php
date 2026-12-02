@@ -66,4 +66,23 @@
             </a>
         </div>
     </section>
+@php
+    $ids = $order->items->pluck('product_id')->map(fn($id) => (string) $id)->toArray();
+@endphp
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // Rastrear compra exitosa en Meta Pixel
+        if (typeof fbq === 'function') {
+            fbq('track', 'Purchase', {
+                content_type: 'product',
+                content_ids: {!! json_encode($ids) !!},
+                value: {{ (float) $order->total }},
+                currency: 'USD',
+                num_items: {{ (int) $order->items->sum('quantity') }}
+            });
+        }
+    });
+</script>
+
 </x-front-layout>

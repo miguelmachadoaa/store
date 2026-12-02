@@ -1,5 +1,5 @@
 <x-front-layout>
-    <section class="max-w-5xl mx-auto py-12 px-6">
+    <section class="max-w-5xl mx-auto py-12 px-1">
         <h2 class="text-2xl font-semibold mb-8 text-gray-800">Finalizar pedido</h2>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -19,18 +19,27 @@
                 <ul class="divide-y divide-gray-100">
                     @foreach ($cart as $id => $item)
                         @php $subtotal += $item['price'] * $item['quantity']; @endphp
-                        <li class="flex justify-between items-start py-3">
-                            <div>
-                                <p class="text-sm font-medium text-gray-800">{{ $item['name'] }}</p>
-                                <p class="text-xs text-gray-400 mt-0.5">x{{ $item['quantity'] }}</p>
-                            </div>
-                            <div class="text-right">
-                                <p class="text-sm font-medium text-gray-800">${{ number_format($item['price'] * $item['quantity'], 2) }}</p>
-                                @if ($showBs)
-                                    <p class="text-xs text-gray-400 mt-0.5">
-                                        Bs. {{ number_format($item['price'] * $item['quantity'] * $rate, 2) }}
-                                    </p>
+                        <li class="flex items-center gap-4 py-3">
+                            {{-- Imagen del producto --}}
+                            <div class="w-14 h-14 bg-gray-50 rounded-lg overflow-hidden border border-gray-100 shrink-0">
+                                @if(isset($item['image']) && $item['image'])
+                                    <img src="{{ Storage::disk('r2')->url($item['image']) }}" 
+                                        alt="{{ $item['name'] }}" 
+                                        class="w-full h-full object-cover">
+                                @else
+                                    <div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">Sin foto</div>
                                 @endif
+                            </div>
+
+                            {{-- Nombre y Cantidad --}}
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-800 leading-snug line-clamp-2">{{ $item['name'] }}</p>
+                                <p class="text-xs text-gray-400 mt-0.5">Cant: {{ $item['quantity'] }}</p>
+                            </div>
+
+                            {{-- Precio Total del ítem --}}
+                            <div class="text-right shrink-0">
+                                <p class="text-sm font-medium text-gray-800">${{ number_format($item['price'] * $item['quantity'], 2) }}</p>
                             </div>
                         </li>
                     @endforeach
@@ -115,7 +124,7 @@
                     <form action="{{ route('cart.coupon.apply') }}" method="POST" class="flex gap-2">
                         @csrf
                         <input type="text" name="code" placeholder="Ej: PROMO10" required
-                            class="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-400">
+                            class="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none placeholder-gray-400 border-gray-600 focus:ring-1 focus:ring-indigo-400">
                         <button type="submit"
                             class="text-sm px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">
                             Aplicar
@@ -139,10 +148,10 @@
                         <label class="block text-sm text-gray-500 mb-1">Nombre completo</label>
                         @if(auth()->check())
                             <input type="text" value="{{ $user->name }}" readonly
-                                class="w-full border border-gray-200 rounded-lg p-2.5 text-sm bg-gray-50 text-gray-400 focus:outline-none">
+                                class="w-full border border-gray-200 rounded-lg p-2.5 text-sm bg-gray-50 text-gray-400 focus:outline-none placeholder-gray-400 border-gray-600">
                         @else
                             <input type="text" name="name" value="{{ old('name') }}" required placeholder="Juan Pérez"
-                                class="w-full border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-400 @error('name') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">
+                                class="w-full border rounded-lg p-2.5 text-sm focus:outline-none placeholder-gray-400 border-gray-600 focus:ring-1 focus:ring-indigo-400 @error('name') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">
                             @error('name')
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                             @enderror
@@ -153,10 +162,10 @@
                         <label class="block text-sm text-gray-500 mb-1">Correo electrónico</label>
                         @if(auth()->check())
                             <input type="email" value="{{ $user->email }}" readonly
-                                class="w-full border border-gray-200 rounded-lg p-2.5 text-sm bg-gray-50 text-gray-400 focus:outline-none">
+                                class="w-full border border-gray-200 rounded-lg p-2.5 text-sm bg-gray-50 text-gray-400 focus:outline-none placeholder-gray-400 border-gray-600">
                         @else
                             <input type="email" name="email" value="{{ old('email') }}" required placeholder="juan@gmail.com"
-                                class="w-full border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-400 @error('email') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">
+                                class="w-full border rounded-lg p-2.5 text-sm focus:outline-none placeholder-gray-400 border-gray-600 focus:ring-1 focus:ring-indigo-400 @error('email') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">
                             @error('email')
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                             @enderror
@@ -168,7 +177,7 @@
                             <label class="block text-sm text-gray-500 mb-1">C.I. / RIF</label>
                             <input type="text" name="rif" value="{{ old('rif', $user?->rif) }}" required
                                 placeholder="V-12345678-0"
-                                class="w-full border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-400 @error('rif') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">
+                                class="w-full border rounded-lg p-2.5 text-sm focus:outline-none placeholder-gray-400 border-gray-600 focus:ring-1 focus:ring-indigo-400 @error('rif') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">
                             @error('rif')
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                             @enderror
@@ -177,7 +186,7 @@
                             <label class="block text-sm text-gray-500 mb-1">Teléfono</label>
                             <input type="text" name="phone" value="{{ old('phone', $user?->phone) }}" required
                                 placeholder="0424-5478154"
-                                class="w-full border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-400 @error('phone') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">
+                                class="w-full border rounded-lg p-2.5 text-sm focus:outline-none placeholder-gray-400 border-gray-600 focus:ring-1 focus:ring-indigo-400 @error('phone') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">
                             @error('phone')
                                 <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                             @enderror
@@ -187,7 +196,7 @@
                     <div class="mb-5">
                         <label class="block text-sm text-gray-500 mb-1">Dirección de la Oficina de Envío</label>
                         <textarea name="address" rows="3" required placeholder="Especificar si es oficina MRW o Zoom, ciudad y estado..."
-                            class="w-full border rounded-lg p-2.5 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-indigo-400 @error('address') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">{{ old('address', $user?->address) }}</textarea>
+                            class="w-full border rounded-lg p-2.5 text-sm resize-none focus:outline-none placeholder-gray-400 border-gray-600 focus:ring-1 focus:ring-indigo-400 @error('address') border-red-400 focus:ring-red-400 @else border-gray-200 @enderror">{{ old('address', $user?->address) }}</textarea>
                         @error('address')
                             <p class="text-red-400 text-xs mt-1">{{ $message }}</p>
                         @enderror
@@ -247,4 +256,15 @@
 
         </div>
     </section>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Rastrear inicio de pago en Meta Pixel
+            fbq('track', 'InitiateCheckout', {
+                content_type: 'product',
+                value: "{{ $cartTotal ?? 0 }}", // Asegúrate de pasar esta variable desde tu CheckoutController
+                currency: 'USD',
+                num_items: "{{ $cartCount ?? 0 }}"
+            });
+        });
+    </script>
 </x-front-layout>
