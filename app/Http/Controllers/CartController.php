@@ -70,6 +70,7 @@ class CartController extends Controller
         return view('cart.index', [
             'cart'        => $cartTotals['items'],
             'cartTotals'  => $cartTotals,
+            'cartModel'  => $this->getCart(),
         ]);
     }
 
@@ -154,10 +155,24 @@ class CartController extends Controller
         $sessionId = session()->getId();
         $userId = Auth::check() ? Auth::id() : null;
 
-        return Cart::firstOrCreate(
+        $cart = Cart::firstOrCreate(
             ['user_id' => $userId, 'session_id' => $sessionId],
             ['user_id' => $userId, 'session_id' => $sessionId]
         );
+
+        $cart->forceFill(['last_activity_at' => now()])->saveQuietly();
+
+         // Si el usuario se logueó y tiene email, autocompletamos contacto
+        if ($userId && ! $cart->email && $cart->user?->email) {
+            $cart->forceFill([
+                'email' => $cart->user->email,
+                'phone' => $cart->user->phone,
+                'name'  => $cart->user->name,
+                'contact_captured_at' => $cart->contact_captured_at ?? now(),
+            ])->saveQuietly();
+        }
+
+        return $cart;
     }
 
     public function getCartItems(): array
@@ -235,5 +250,40 @@ class CartController extends Controller
     {
         $this->addItemToCart($id, $request->get('quantity', 1));
         return redirect()->route('checkout.index')->with('success', 'Producto listo para comprar.');
+    }
+
+    public function captureContact(Request $request)
+    {
+        $data = $request->validate([
+            'email' => 'nullable|email|max:255|required_without:phone',
+            'phone' => 'nullable|string|max:20|required_without:email',
+            'name'  => 'nullable|string|max:255',
+        ]);
+
+        $cart = $this->getCart();
+
+        // Si el carrito está vacío, no tiene sentido capturar contacto
+        if ($cart->items()->count() === 0) {
+            return back()->with('error', 'Agrega al menos un producto antes de guardar tus datos.');
+        }
+
+        // Si ya tiene email/phone capturado, no sobreescribimos con menos info
+        $email = $data['email'] ?? $cart->email;
+        $phone = $data['phone'] ?? $cart->phone;
+
+        $cart->update([
+            'email'               => $email,
+            'phone'               => $phone,
+            'name'                => $data['name'] ?? $cart->name,
+            'contact_captured_at' => now(),
+            'last_activity_at'    => now(),
+            'status'              => 'active',
+        ]);
+
+        session()->put('contact_captured', true);
+        session()->put('contact_email', $email);
+        session()->put('contact_phone', $phone);
+
+        return back()->with('success', '¡Listo! Te avisaremos si hay novedades con tu carrito.');
     }
 }

@@ -1,5 +1,5 @@
 <x-front-layout>
-    <section class="max-w-5xl mx-auto py-8 px-4 sm:px-6">
+    <section class="max-w-5xl mx-auto py-8 px-1 sm:px-1">
         <h1 class="text-xl sm:text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
             Tu Carrito 
             @if(count($cart) > 0)
@@ -59,6 +59,61 @@
                     $pixelNumItems += $item['quantity'];
                 }
             @endphp
+
+             {{-- Banner de captura de contacto (solo si no se ha capturado aún) --}}
+            @if(! $cartModel?->contact_captured_at)
+                <div x-data="{ open: true, dismissed: false }"
+                    x-show="open && !dismissed"
+                    class="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-2xl p-4 mb-4 relative">
+                    
+                    <button type="button"
+                            @click="dismissed = true"
+                            class="absolute top-2 right-2 text-gray-400 hover:text-gray-600 text-lg leading-none"
+                            aria-label="Cerrar">✕</button>
+
+                    <div class="flex items-start gap-3 mb-3">
+                        <span class="text-2xl">🎁</span>
+                        <div>
+                            <p class="text-sm font-bold text-indigo-900">Guarda tu carrito</p>
+                            <p class="text-xs text-indigo-700">
+                                Déjanos tu email y te avisamos si hay descuentos o si baja el stock de tus productos.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form action="{{ route('cart.capture') }}" method="POST"
+                        class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        @csrf
+                        <input type="email" name="email" required
+                            value="{{ old('email', session('contact_email')) }}"
+                            placeholder="tu@email.com"
+                            class="border border-indigo-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none">
+                        <div class="flex gap-2">
+                            <input type="tel" name="phone"
+                                placeholder="Teléfono (opcional)"
+                                class="flex-1 border border-indigo-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none">
+                            <button type="submit"
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition">
+                                Guardar
+                            </button>
+                        </div>
+                        @error('email')
+                            <p class="text-xs text-rose-600 col-span-full">{{ $message }}</p>
+                        @enderror
+                        @error('phone')
+                            <p class="text-xs text-rose-600 col-span-full">{{ $message }}</p>
+                        @enderror
+                    </form>
+                </div>
+            @else
+                {{-- Ya capturó: mensaje sutil --}}
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 mb-4 flex items-center gap-2 text-xs text-emerald-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-500 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    <p>Te avisaremos a <strong>{{ $cartModel->email }}</strong> si hay novedades con tu carrito.</p>
+                </div>
+            @endif
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 
@@ -273,6 +328,8 @@
 
                 </div>
             </div>
+
+           
 
             <script>
                 function incrementQty(inputId, formId) {

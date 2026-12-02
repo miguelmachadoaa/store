@@ -1,5 +1,6 @@
-<?php
+<?php 
 
+// app/Models/Cart.php
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,17 @@ class Cart extends Model
     protected $fillable = [
         'user_id',
         'session_id',
+        'email',
+        'phone',
+        'name',
+        'contact_captured_at',
+        'last_activity_at',
+        'status',
+    ];
+
+    protected $casts = [
+        'contact_captured_at' => 'datetime',
+        'last_activity_at'    => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -28,8 +40,11 @@ class Cart extends Model
 
     public function getTotalAmountAttribute(): float
     {
-        return $this->items->sum(function ($item) {
-            return $item->product->price * $item->quantity;
-        });
+        return $this->items->sum(fn ($item) => $item->product->price * $item->quantity);
+    }
+
+    public function hasContact(): bool
+    {
+        return ! empty($this->email) || ! empty($this->phone);
     }
 }

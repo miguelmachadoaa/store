@@ -106,6 +106,9 @@ Route::post('/cart/ajax-add/{id}', [CartController::class, 'ajaxAdd'])->name('ca
 
 Route::post('/cart/buy-now/{id}', [CartController::class, 'buyNow'])->name('cart.buy-now');
 
+Route::post('/cart/capture', [CartController::class, 'captureContact'])
+    ->name('cart.capture');
+
 Route::get('/shop', [ProductController::class, 'shop'])->name('shop.index');
 
 // Ruta pública para listar y mostrar el detalle de cada piedra

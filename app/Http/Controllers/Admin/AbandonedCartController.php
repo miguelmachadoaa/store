@@ -10,29 +10,44 @@ class AbandonedCartController extends Controller
 {
     public function index(Request $request)
     {
-        // Traemos solo carritos que tengan items y precargamos las relaciones pesadas
-        $query = Cart::has('items')
-            ->with(['user', 'items.product'])
-            ->latest();
+        // Base: solo carritos con items, excluye convertidos (ya compraron)
+        $base = Cart::has('items')
+            ->whereIn('status', ['active', 'abandoned']);
 
-        // Filtro opcional por si quieres buscar por email de usuario o ID de sesión
+        // ---- Listado paginado ----
+        $query = (clone $base)
+            ->with(['user', 'items.product'])
+            ->orderByDesc('last_activity_at')
+            ->orderByDesc('updated_at');
+
+        // Búsqueda por nombre, email (usuario o carrito), teléfono o session_id
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('session_id', 'like', "%{$search}%")
-                  ->orWhereHas('user', function($userQuery) use ($search) {
-                      $userQuery->where('name', 'like', "%{$search}%")
-                               ->orWhere('email', 'like', "%{$search}%");
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('name', 'like', "%{$search}%")
+                  ->orWhereHas('user', function ($uq) use ($search) {
+                      $uq->where('name', 'like', "%{$search}%")
+                         ->orWhere('email', 'like', "%{$search}%");
                   });
             });
         }
 
-        $carts = $query->paginate(15);
+        $carts = $query->paginate(15)->withQueryString();
 
-        // Pequeñas métricas rápidas para las fichas superiores
+        // ---- Cards analíticas ----
+        // total_amount es accessor (no columna), por eso sumamos en PHP.
+        // Con pocos carritos es instantáneo; si crece, cambia por withSum(join products).
+        $allCarts = (clone $base)->get();
+
         $cards = [
-            'total_abandoned' => Cart::has('items')->count(),
-            'total_value' => Cart::has('items')->get()->sum('total_amount'),
+            'total_abandoned'    => $allCarts->count(),
+            'total_value'        => $allCarts->sum(fn ($c) => $c->total_amount),
+            'total_with_contact' => $allCarts->filter(fn ($c) =>
+                ! empty($c->email) || ! empty($c->phone)
+            )->count(),
         ];
 
         return view('admin.carts.index', compact('carts', 'cards'));
@@ -40,9 +55,8 @@ class AbandonedCartController extends Controller
 
     public function show(Cart $cart)
     {
-        // Aseguramos cargar todo lo necesario para el detalle de la auditoría
         $cart->load(['user', 'items.product']);
-        
+
         return view('admin.carts.show', compact('cart'));
     }
 }

@@ -189,6 +189,14 @@ class CheckoutController extends Controller
             OrderItem::create($itemData);
         }
 
+        // Actualizar el carrito con la información de contacto y marcarlo como convertido
+        app(\App\Http\Controllers\CartController::class)->getCart()->update([
+            'email'    => $user->email,
+            'phone'    => $request->phone,
+            'name'     => $user->name,
+            'status'   => 'converted',
+        ]);
+
         // Vaciar el carrito físico/sesión y cupones utilizados
         if (auth()->check()) {
             auth()->user()->cart()->delete(); 
